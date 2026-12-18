@@ -208,7 +208,8 @@ h1{font-size:clamp(2.75rem,10.7vw,4.3rem);margin:14px 0;line-height:1.015}.wide{
 .section{padding-block:54px}.heading{margin-bottom:30px}.details{padding:26px 22px}
 }
 @media(max-width:370px){.visit{padding:0 13px}.visit svg{display:none}.intro{margin-bottom:22px}h1{font-size:2.5rem}}
-@media(prefers-reduced-motion:reduce){*,*:after,:root{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){:root:not([data-motion="full"]){scroll-behavior:auto}}
+:root[data-motion="reduced"],[data-motion="reduced"] *,[data-motion="reduced"] *::after,[data-motion="reduced"] *::before{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 
 .machine[data-machine="visbody"].active,.machine[data-machine="vibrashape"].active{flex-grow:3.1}
 .scene.still{background-color:transparent;background-size:contain;background-repeat:no-repeat;inset:72px 0 50px}
@@ -248,92 +249,56 @@ h1{font-size:clamp(2.75rem,10.7vw,4.3rem);margin:14px 0;line-height:1.015}.wide{
 .scene.still{inset:60px 0 34px}
 }
 
-/* Meadow Rise. The static ridge textures keep the animation off the 3D canvas. */
-.meadow{--ground:#182e20;--paper:#f4f4e9;--forest:#203823;position:relative;background:var(--ground);color:var(--paper);isolation:isolate}
-.valley{position:relative;isolation:isolate;overflow:hidden;color:var(--forest);background:linear-gradient(#f6f5ec,#e2eadb 72%);text-align:center}
-.invitation{position:relative;padding:clamp(58px,5vw,100px) var(--pad) 0}
-.invitation .eyebrow{justify-content:center;font-size:.74rem;letter-spacing:.2em;gap:6px}
-.invitation h2{font-size:clamp(4.4rem,6.3vw,7.2rem);margin:14px 0 19px;line-height:1.02;word-spacing:.045em;letter-spacing:-.058em}
-.invitation h2 em{font:italic 1.12em/.94 Georgia,"Times New Roman",serif;letter-spacing:-.054em;color:#43643c}
-.invitation p{margin:0 auto 26px;max-width:31em;text-wrap:balance;font-size:clamp(1rem,1.12vw,1.18rem);color:#384939}
-.invitation .pill{height:53px;gap:21px;padding:0 23px 0 26px;color:var(--paper);background:var(--forest)}
-.invitation .pill:hover{background:#365533}
-.invitation .pill:focus-visible{outline-color:var(--forest)}
-.invitation .pill svg{width:18px}
-.valley:after{display:block;content:"";height:clamp(242px,20.3vw,390px)}
-.landscape{position:absolute;inset:auto -3% 0;height:clamp(260px,23vw,450px);z-index:-1;pointer-events:none}
-.landscape img{display:block;position:absolute;width:100%;height:100%;inset:0}
-.landscape:after{position:absolute;content:"";inset:auto 0 -1px;height:24%;background:linear-gradient(transparent,var(--ground) 99%)}
-.landscape .mist{width:148%;left:-38%;height:38%;opacity:.53;top:30%}
-.landscape .mist-3{top:46%;opacity:.43}
-.valley:before{content:"";position:absolute;inset:-20%;background:radial-gradient(ellipse closest-side,#fff9df96,transparent);z-index:-2;pointer-events:none}
-.meadow-ground{position:relative;isolation:isolate;padding:0 var(--pad);max-width:1760px;margin:auto}
-.meadow-ground:before{content:"";position:absolute;inset:0;background:url(img/meadow/wildflowers.svg) center bottom/auto 98% no-repeat;opacity:.068;z-index:-1;pointer-events:none}
-.foot-grid{display:grid;grid-template-columns:2fr 1.1fr 1fr 1.2fr;column-gap:4vw;padding:clamp(32px,3vw,58px) 0 clamp(36px,4vw,74px)}
-.foot-brand .logo{display:inline-flex}
-.foot-brand img{width:clamp(142px,11vw,190px)}
-.foot-brand address{font-style:normal;line-height:1.65;margin:18px 0 4px;color:#c2cebe}
-.foot-links{display:flex;flex-direction:column;align-items:flex-start}
-.foot-links h3{color:#bdcdb1;text-transform:uppercase;letter-spacing:.17em;font-size:.71rem;font-weight:600;margin:5px 0 15px}
-.foot-grid,.foot-base{font-size:clamp(.91rem,1vw,1.06rem)}
-.foot-grid a:not(.logo),.foot-grid button,.foot-base a{display:inline-flex;align-items:center;gap:8px;min-height:36px;line-height:1.45}
-.meadow-ground svg{width:15px;height:15px;transition:transform .25s}
-.meadow-ground a:not(.logo):hover,.foot-grid button:hover{text-decoration:underline;text-underline-offset:5px}
-.foot-grid a:hover svg{transform:translate(2px,-2px)}
-.foot-base{border-top:1px solid #f3f8e734;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 0 calc(22px + env(safe-area-inset-bottom))}
-.foot-base small{font-size:.83rem;color:#bac8b5}
-.foot-base a{font-size:.86rem;gap:10px}
-.foot-base a:hover svg{transform:translateY(-3px)}
-@media(min-width:751px) and (max-width:950px){
- .foot-grid{grid-template-columns:1.35fr 1fr 1fr 1.2fr;column-gap:2.6vw;font-size:.875rem}
+/* Carry the selected FEEL palette from the gallery into the forest. */
+.site-footer{--ground:color-mix(in srgb,var(--bg) 24%,#080a09);background:#0b0e0d;background:var(--ground);transition:background .7s}
+.visit-intro{isolation:isolate;position:relative;overflow:hidden;text-align:center;padding:clamp(90px,8.7vw,165px) var(--pad) clamp(88px,8vw,150px)}
+.visit-forest,.visit-intro:before{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.visit-forest{z-index:-2;object-fit:cover;object-position:center 51%}
+.visit-intro:before{content:"";z-index:-1;background:linear-gradient(var(--bg),transparent 27%,transparent 60%,var(--ground)),radial-gradient(ellipse at center,#050906c9,#03090554)}
+.visit-intro .eyebrow{justify-content:center}
+.visit-intro h2{font-size:clamp(3.4rem,6.1vw,7.2rem);margin:16px 0 0}
+.visit-intro h2 span,.foot-links h3{color:var(--tone);transition:color .7s}
+.visit-intro p{max-width:31em;text-wrap:balance;margin:20px auto 30px;color:#fffef5ed}
+.visit-actions{display:flex;justify-content:center;gap:12px}
+.visit-actions svg{width:17px}
+.visit-actions .outline{background:#10131047;backdrop-filter:blur(8px)}
+.visit-actions .outline:hover{background:#ffffff30}
+.foot-inner{padding:0 var(--pad);max-width:1840px;margin:auto}
+.foot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4vw;padding:clamp(34px,3.4vw,70px) 0 clamp(48px,5vw,96px)}
+.foot-links,.foot-social{display:flex;flex-direction:column;align-items:flex-start}
+.foot-links h3{font-size:.75rem;font-weight:550;letter-spacing:.15em;text-transform:uppercase;margin:0 0 15px}
+.foot-links a,.foot-links button,.foot-address{display:inline-flex;align-items:center;gap:6px;min-height:clamp(38px,2.65vw,46px);font-size:clamp(.94rem,1vw,1.12rem);line-height:1.35;transition:color .22s}
+.foot-links svg,.foot-address svg{width:15px;height:15px;transition:transform .25s}
+.foot-inner a:hover,.foot-links button:hover{color:var(--tone);text-decoration:underline;text-underline-offset:5px}
+.foot-social a:hover svg{transform:translate(2px,-2px)}
+.foot-base{border-top:1px solid #ffffff30;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:18px;padding:26px 0 calc(30px + env(safe-area-inset-bottom));color:#ffffffbd}
+.foot-base .logo{justify-self:start;display:flex;align-items:center;min-height:44px}
+.foot-base img{width:clamp(114px,8.4vw,152px)}
+.foot-address,.foot-base small{font-size:.82rem}
+.foot-base small{justify-self:end}
+@media(max-width:850px){
+ .foot-grid{grid-template-columns:.8fr 1fr 1.25fr;gap:20px}
+ .foot-links a,.foot-links button,.foot-address{min-height:44px}
+ .foot-links h3{font-size:.69rem;letter-spacing:.12em}
+ .foot-links a,.foot-links button{font-size:.9rem}
 }
-@media(max-width:750px){
- .foot-grid{grid-template-columns:1.4fr 1fr 1fr;row-gap:26px}
- .foot-brand{grid-row:span 2}
- .foot-contact{grid-column:2/-1}
- .foot-grid a:not(.logo),.foot-grid button,.foot-base a{min-height:44px}
- .landscape{inset-inline:-14%}
+@media(max-width:680px){
+ .visit-intro{padding-block:78px 68px}
+ .visit-intro h2{font-size:clamp(2.8rem,12.1vw,4rem)}
+ .visit-intro p{max-width:23em;font-size:.96rem;margin:18px auto 25px}
+ .visit-actions{align-items:center;flex-direction:column;gap:10px}
+ .visit-actions .pill{height:47px;width:230px;font-size:.9rem;padding-inline:12px}
+ .foot-grid{grid-template-columns:.82fr 1.18fr;gap:30px 14px;padding:24px 0 32px}
+ .foot-links h3{margin-bottom:9px}
+ .foot-contact{grid-column:1/-1}
+ .foot-social{flex-direction:row;flex-wrap:wrap;column-gap:clamp(12px,5vw,30px)}
+ .foot-social a{gap:4px}
+ .foot-base{grid-template-columns:1fr auto;gap:10px;padding:20px 0 calc(16px + env(safe-area-inset-bottom))}
+ .foot-address{grid-column:1/-1;grid-row:2;justify-self:start}
+ .foot-base small,.foot-address{font-size:.76rem}
 }
-@media(max-width:600px){
- .invitation{padding-top:52px}
- .invitation .eyebrow{font-size:.66rem}
- .invitation h2{font-size:clamp(2.85rem,13vw,4rem);margin:18px 0}
- .invitation p{font-size:.97rem;max-width:23em;margin-bottom:22px}
- .invitation .pill{font-size:.9rem;height:50px}
- .valley:after{height:194px}
- .landscape{height:198px;inset-inline:-30%}
- .meadow-ground{padding-inline:6vw}
- .foot-grid{grid-template-columns:1fr 1fr;gap:22px 18px;padding:24px 0 26px}
- .foot-brand,.foot-contact{grid-column:1/-1;grid-row:auto}
- .foot-brand address{margin-top:12px}
- .foot-links h3{margin:3px 0 6px}
- .foot-contact{display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:0 12px}
- .foot-contact h3{width:100%}
- .foot-base{padding-top:10px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
- .foot-base a,.foot-base small{font-size:.76rem}
- .meadow-ground:before{background-size:auto 85%;background-position:42% bottom;opacity:.065}
+@media(max-width:355px){
+ .foot-links a,.foot-links button{font-size:.84rem}
+ .foot-social{column-gap:12px}
+ .foot-social svg{width:12px}
 }
-@media(prefers-reduced-motion:no-preference){
- .meadow.arrived .invitation h2>*{display:inline-block;animation:meadowUp .75s cubic-bezier(.18,.7,.22,1) backwards}
- .meadow.arrived .invitation h2 span+span{animation-delay:.08s}
- .meadow.arrived .invitation h2 em{animation-delay:.17s}
- .meadow.arrived .invitation p{animation:meadowUp .7s .17s backwards}
- .meadow.arrived .invitation .pill{animation:meadowUp .65s .25s backwards}
- .meadow.arrived .ridge{animation:meadowRise 1.3s cubic-bezier(.15,.75,.22,1) calc(var(--depth)*80ms) backwards}
- .meadow.arrived .mist{animation:meadowDrift 22s linear infinite alternate paused}
- .meadow.arrived .mist-3{animation-direction:alternate-reverse;animation-duration:16s}
- .meadow.in-view .mist{animation-play-state:running}
- .meadow.bloom .foot-grid>*{animation:meadowUp .7s backwards}
- .meadow.bloom .foot-grid>:nth-child(2){animation-delay:.06s}
- .meadow.bloom .foot-grid>:nth-child(3){animation-delay:.12s}
- .meadow.bloom .foot-grid>:nth-child(4){animation-delay:.18s}
- .meadow.bloom .meadow-ground:before{animation:meadowGrow 1.8s both}
- @media(hover:hover) and (pointer:fine){
-  .valley:before{translate:calc(var(--swing,0px)*-10) 0;transition:translate .9s ease-out}
-  .landscape .ridge{translate:calc(var(--swing,0px)*(var(--depth) + 1)) 0;transition:translate .75s ease-out}
- }
-}
-@keyframes meadowUp{from{transform:translateY(14px);opacity:0}}
-@keyframes meadowRise{from{transform:translateY(36%);opacity:0}}
-@keyframes meadowDrift{to{transform:translateX(24%)}}
-@keyframes meadowGrow{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}

@@ -12,4 +12,4 @@ On a mobile tap before warm-up, a lightweight software-rendered mesh responds to
 
 ## Visit and footer
 
-The #visit footer uses the supplied Meadow Rise design. The six ridges, mist, and wildflowers in img/meadow were rendered ahead of time from the supplied drawing functions (seed 3). The animation runs in CSS with reduced-motion support. Keep the experience buttons in sync with the four categories in feel.js. After edits, test the header visit link, footer filters, contact links and 3D viewer on desktop and mobile.
+The #visit section uses the FEEL forest and the active experience palette. The logo returns to the top. The footer links to the published Cocoon walkthrough for room, resort and investment sections. Check the fragment IDs after Cocoon updates. Keep FEEL wellness enquiries separate from Kibarer Property and resort reservations. Test the motion toggle, mobile layout and 3D viewer after changes.
