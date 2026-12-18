@@ -44,9 +44,9 @@ for(const [i,b] of lines.entries()){
 }
 const narrow=matchMedia('(max-width:680px)');
 function loadHeroes(){
- for(const el of $$('.photos img')){
+ for(const el of $$('.photos > img')){
   let key=(narrow.matches?'phone':'hero')+el.dataset.id;
-  if(el.src!==photo(key))el.src=photo(key);
+  if(el.getAttribute("src")!==photo(key))el.src=photo(key);
  }
 }
 loadHeroes();
@@ -110,6 +110,32 @@ $('.close').onclick=()=>modal.close();
 modal.onclick=e=>{if(e.target===modal)modal.close()};
 $('#plus').onclick=()=>viewer.zoom(1.14);$('#minus').onclick=()=>viewer.zoom(.88);$('#reset').onclick=()=>viewer.reset();
 select(3);
+
+// Prepare the featured viewer after the page paints, without delaying navigation.
+function prepareRoom(){
+ if(viewer || document.hidden || modal.open)return;
+ try{
+  viewer=createRoom($('canvas'));
+  whenIdle(()=>{
+   if(document.hidden || modal.open)return;
+   viewer.set(lines[selected].items[0][0],selected);
+  });
+ }catch(err){console.warn(err)}
+}
+function whenIdle(task){
+ if(window.requestIdleCallback)requestIdleCallback(task);
+ else setTimeout(task,400);
+}
+if(window.PerformanceObserver?.supportedEntryTypes?.includes('paint')){
+ const paintObserver=new PerformanceObserver(list=>{
+  if(!list.getEntriesByName('first-contentful-paint').length)return;
+  paintObserver.disconnect();
+  whenIdle(prepareRoom);
+ });
+ paintObserver.observe({type:'paint',buffered:true});
+}else{
+ window.addEventListener('load',()=>whenIdle(prepareRoom),{once:true});
+}
 
 // A manual gallery keeps the visitor in control of the pace.
 const places=[['#pavilion-view','Wellness pavilion'],['#pool-view','Poolside'],['#studio-view','Treatment room']];

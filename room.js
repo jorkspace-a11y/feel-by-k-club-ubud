@@ -1,20 +1,30 @@
 // Small, self-contained parametric models for the room visualisations.
 // Coordinates use Y up, Z toward the visitor. Each part is a rounded solid.
-function geometry(key){
+function geometry(key,preview=false){
  const P=[],T=[],tau=2*Math.PI,cs=Math.cos,sn=Math.sin,pow=(x,n)=>Math.sign(x)*Math.pow(Math.abs(x),n)
  const ink=0x26282d,soft=0x494850,grey=0x878588,white=0xefe9dc,ivory=0xdac9ae,metal=0xb2bbc2,brass=0xc69050,glass=0x112b37,ice=0x61dafb,coral=0xff4935,wood=0xcb8c58
  function part(x,y,z,w,h,d,c,e=.21,r=0,a=0,b=0,ring=e,glow=0,res=24){
+  // Sample each latitude and longitude once per part.
+  if(preview)res=Math.max(8,Math.round(res/8)*4);
   const from=P.length/10,lat=res/2;
-  const rot=(u,v,t)=>[u*cs(t)-v*sn(t),u*sn(t)+v*cs(t)];
-  const xyz=(u,v,w)=>{[v,w]=rot(v,w,r);[w,u]=rot(w,u,a);[u,v]=rot(u,v,b);return [u,v,w]};
+  const cr=cs(r),sr=sn(r),ca=cs(a),sa=sn(a),cb=cs(b),sb=sn(b);
+  const ux=[],uz=[],nu=[],nw=[];
+  for(let i=0;i<=res;i++){
+   const u=i/res*tau;
+   ux.push(pow(cs(u),ring));uz.push(pow(sn(u),ring));
+   nu.push(pow(cs(u),2-ring));nw.push(pow(sn(u),2-ring));
+  }
   for(let j=0;j<=lat;j++){
-   const v=(j/lat-.5)*Math.PI;
+   const v=(j/lat-.5)*Math.PI,cv=pow(cs(v),e),sv=pow(sn(v),e);
+   const nv=pow(cs(v),2-e),ny0=pow(sn(v),2-e)/h;
    for(let i=0;i<=res;i++){
-    const u=i/res*tau;
-    const surf=(e,f)=>[pow(cs(v),e)*pow(cs(u),f),pow(sn(v),e),pow(cs(v),e)*pow(sn(u),f)];
-    let [X,Y,Z]=surf(e,ring),[U,V,W]=surf(2-e,2-ring);
-    let [dx,dy,dz]=xyz(X*w/2,Y*h/2,Z*d/2);
-    let [nx,ny,nz]=xyz(U/w,V/h,W/d),length=Math.hypot(nx,ny,nz)||1;
+    const X=cv*ux[i]*w/2,Y=sv*h/2,Z=cv*uz[i]*d/2;
+    const U=nv*nu[i]/w,V=ny0,W=nv*nw[i]/d;
+    const yr=Y*cr-Z*sr,zr=Y*sr+Z*cr,xa=zr*sa+X*ca;
+    const dy=xa*sb+yr*cb,dx=xa*cb-yr*sb,dz=zr*ca-X*sa;
+    const vr=V*cr-W*sr,wr=V*sr+W*cr,ua=wr*sa+U*ca;
+    const nx=ua*cb-vr*sb,ny=ua*sb+vr*cb,nz=wr*ca-U*sa;
+    const length=Math.hypot(nx,ny,nz)||1;
     P.push(x+dx,y+dy,z+dz,nx/length,ny/length,nz/length,(c>>16)/255,((c>>8)&255)/255,(c&255)/255,glow);
     if(j&&i){let k=from+j*(res+1)+i;T.push(k-res-2,k-1,k,k-res-2,k,k-res-1)}
    }
@@ -182,11 +192,15 @@ function createRoom(canvas){
  }
  let angle=-.51,init=angle,pitch=.24,scale=1,count=0,model,frame=0
  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+ // Keep recent models for repeat visits. Only software rendering needs a drag preview.
+ const cache=new Map();
+ let current,preview;
  function draw(){
   frame=0;if(!model||!canvas.clientWidth)return;
-  const dpr=Math.min(devicePixelRatio||1,cpu?1.35:2),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
+  const moving=cpu && pts.size>0;
+  const dpr=Math.min(devicePixelRatio||1,moving ? .85:cpu?1.35:2),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-  if(cpu)return cpu(model,angle,pitch,scale,theme);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  if(cpu)return cpu(moving?preview:model,angle,pitch,scale,theme);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const fit=1.54*scale*Math.min(w,h);
   gl.uniform2f(uniform('fit'),fit/w,fit/h);gl.uniform2f(uniform('angle'),angle,pitch);
   gl.uniform3fv(uniform('size'),model.size);
@@ -200,20 +214,30 @@ function createRoom(canvas){
  function zoom(s){scale=clamp(scale*s,.62,2.25);redraw()}
  function rotate(dx,dy){angle+=dx;pitch=clamp(pitch+dy,.035,1.22);redraw()}
  function set(key,i){
-  model=geometry(key);count=model.faces.length;
+  if(current===key){reset();return}
+  let entry=cache.get(key);
+  if(!entry)entry={full:geometry(key),preview:cpu?geometry(key,true):null};
+  cache.delete(key);
+  cache.set(key,entry);
+  if(cache.size>4)cache.delete(cache.keys().next().value);
+  model=entry.full;preview=entry.preview;
+  count=model.faces.length;
   theme=i;if(gl){const v=new Float32Array(model.vertices.length+40);
   for(let j=0;j<4;j++)v.set([j%2?1:-1,0,j<2?-1:1],10*j)
   v.set(model.vertices,40);
   gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,model.faces.map(t=>t+4),gl.STATIC_DRAW)
   gl.uniform3fv(uniform('tint'),[[1,.61,.52],[1,.75,.43],[.7,1,.7],[.4,.76,1]][i]);
   }
+  current=key;
   init=key==='hbot'?-.38:['red-couch-360','activ-couch-v2','pemf-bed','halo-renew','starpool-zerobody'].includes(key)?-.55:.5;
   reset()
  }
  const pts=new Map(),gap=()=>{let [a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)};
  canvas.onpointermove=e=>{let prev=pts.get(e.pointerId);if(!prev)return;let dist=pts.size===2&&gap();pts.set(e.pointerId,e);if(dist)zoom(gap()/dist);else rotate((e.x-prev.x)*.011,(e.y-prev.y)*.007)};
- canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>pts.delete(e.pointerId);
+ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
+  if(pts.delete(e.pointerId) && cpu && !pts.size)redraw();
+ };
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-.001*e.deltaY))},{passive:false});
  canvas.ondblclick=reset;
  canvas.onkeydown=e=>{const keys={ArrowLeft:()=>rotate(-.17,0),ArrowRight:()=>rotate(.17,0),ArrowDown:()=>rotate(0,.1),ArrowUp:()=>rotate(0,-.1),'+':()=>zoom(1.12),'-':()=>zoom(.88),Home:reset};if(keys[e.key]){e.preventDefault();keys[e.key]()}};
