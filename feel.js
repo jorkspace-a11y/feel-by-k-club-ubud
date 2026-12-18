@@ -186,3 +186,20 @@ motionButton.onclick=()=>{
 };
 systemMotion.addEventListener('change',syncMotion);
 syncMotion();
+
+// Only animate the image while it is on screen.
+const jungle=$('.visit-jungle');
+if('IntersectionObserver' in window){
+ const observer=new IntersectionObserver(([entry])=>{
+  jungle.classList.toggle('in-view',entry.isIntersecting);
+  if(entry.isIntersecting)jungle.classList.add('revealed');
+ });
+ observer.observe(jungle);
+}
+const visit=$('.visit-intro');
+visit.addEventListener('pointermove',event=>{
+ if(event.pointerType==='mouse' && document.documentElement.dataset.motion==='full'){
+  jungle.style.setProperty('--swing',(0.5-event.clientX/innerWidth)*32+'px');
+ }
+});
+visit.addEventListener('pointerleave',()=>jungle.style.removeProperty('--swing'));

@@ -252,9 +252,34 @@ h1{font-size:clamp(2.75rem,10.7vw,4.3rem);margin:14px 0;line-height:1.015}.wide{
 /* Carry the selected FEEL palette from the gallery into the forest. */
 .site-footer{--ground:color-mix(in srgb,var(--bg) 24%,#080a09);background:#0b0e0d;background:var(--ground);transition:background .7s}
 .visit-intro{isolation:isolate;position:relative;overflow:hidden;text-align:center;padding:clamp(90px,8.7vw,165px) var(--pad) clamp(88px,8vw,150px)}
-.visit-forest,.visit-intro:before{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.visit-forest{z-index:-2;object-fit:cover;object-position:center 51%}
-.visit-intro:before{content:"";z-index:-1;background:linear-gradient(var(--bg),transparent 27%,transparent 60%,var(--ground)),radial-gradient(ellipse at center,#050906c9,#03090554)}
+.visit-jungle,.visit-jungle:after{position:absolute;inset:0;pointer-events:none}
+.visit-jungle{z-index:-1;overflow:hidden;background:var(--ground)}
+.visit-jungle img{position:absolute;display:block}
+.visit-forest{width:102%;height:100%;left:-1%;top:0;object-fit:cover;object-position:50% 46%}
+.visit-mist{width:128%;height:46%;top:19%;left:-26%;opacity:.49}
+.visit-leaves{width:106%;height:66%;bottom:0;left:-3%}
+.visit-jungle:after{content:"";background:linear-gradient(var(--bg),transparent 21%,transparent 66%,var(--ground)),radial-gradient(ellipse 37% 73% at center,#041012b5 12%,#0311136b 55%,transparent)}
+@media(min-width:681px) and (max-width:1120px){
+ .visit-forest{height:82%;object-position:40% 50%;mask-image:linear-gradient(black 70%,transparent)}
+ .visit-jungle:after{background:linear-gradient(var(--bg),transparent 22%,transparent 66%,var(--ground)),radial-gradient(ellipse 43% 74% at center,#041012d4 20%,#04101280 57%,transparent)}
+}
+@media(max-width:680px){
+ .visit-forest{top:-28px;object-position:center 16%;mask-image:linear-gradient(black 75%,transparent)}
+ .visit-jungle:after{background:linear-gradient(var(--bg),transparent 7%,#0510147a 19%,#0410139e 36%,#05121340 70%,var(--ground))}
+ .visit-leaves{height:34%;width:122%;left:-11%}
+ .visit-mist{top:13%;height:32%}
+}
+[data-motion="full"] .visit-jungle.revealed .visit-forest{animation:forestRise 1.4s cubic-bezier(.16,.75,.23,1) backwards}
+[data-motion="full"] .visit-jungle.revealed .visit-leaves{animation:leavesRise 1.65s .18s cubic-bezier(.16,.75,.23,1) backwards}
+[data-motion="full"] .visit-jungle.revealed .visit-mist{animation:mistDrift 19s ease-in-out infinite alternate paused}
+[data-motion="full"] .visit-jungle.in-view .visit-mist{animation-play-state:running}
+@media(hover:hover) and (pointer:fine){
+ .visit-forest{translate:calc(var(--swing,0px)*.22) 0;transition:translate .95s ease-out}
+ .visit-leaves{translate:var(--swing,0px) 0;transition:translate .65s ease-out}
+}
+@keyframes forestRise{from{transform:translateY(9%);opacity:.15}}
+@keyframes leavesRise{from{transform:translateY(42%);opacity:0}}
+@keyframes mistDrift{to{transform:translateX(18%);opacity:.23}}
 .visit-intro .eyebrow{justify-content:center}
 .visit-intro h2{font-size:clamp(3.4rem,6.1vw,7.2rem);margin:16px 0 0}
 .visit-intro h2 span,.foot-links h3{color:var(--tone);transition:color .7s}
