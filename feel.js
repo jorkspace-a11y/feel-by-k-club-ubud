@@ -42,6 +42,7 @@ for(const [i,b] of lines.entries()){
  $(name).append(btn)
  }
 }
+const mobileViewer=matchMedia('(pointer:coarse), (max-width:820px)');
 const narrow=matchMedia('(max-width:680px)');
 function loadHeroes(){
  for(const el of $$('.photos > img')){
@@ -53,6 +54,9 @@ loadHeroes();
 narrow.addEventListener('change',loadHeroes);
 function select(i){
  clearTimeout(hoverTimer);selected=i;let b=lines[i];
+ if(!viewer && mobileViewer.matches)setTimeout(()=>{
+  if(!viewer && selected===i)primeMesh(b.items[0][0]);
+ },0);
  $('.photos').style.setProperty('--echo','url("'+photo('hero'+i)+'")');
  for(let name of ['bg','light','accent'])document.documentElement.style.setProperty(name==='accent'?'--tone':'--'+name,b[name]);
  $$('.photos img').forEach(el=>el.classList.toggle('on',+el.dataset.id===i));
@@ -80,7 +84,7 @@ function openDetail(j){
  $('#original').hidden=noSource.includes(id);$('#original').href=originalRoot+id;
  modal.showModal();
  let ok=false;
- try{viewer??=createRoom($('canvas'));viewer.set(id,selected);ok=true}catch(err){console.warn(err)}
+ try{viewer??=createRoom($('canvas'),mobileViewer.matches);viewer.set(id,selected);ok=true}catch(err){console.warn(err)}
  const options=[];
  if(ok)options.push(['3D room',room]);
  options.push(['Room',room],['Machine',unit]);
@@ -103,7 +107,8 @@ function openDetail(j){
  }
  modes.children[0].onclick();
 
- modal.scrollTop=0
+ modal.scrollTop=0;
+ if(ok)viewer.presentStarter();
 }
 $('.spot').onclick=()=>openDetail(0);
 $('.close').onclick=()=>modal.close();
@@ -122,9 +127,9 @@ function prepareRoom(){
   });
  }catch(err){console.warn(err)}
 }
-function whenIdle(task){
- if(window.requestIdleCallback)requestIdleCallback(task);
- else setTimeout(task,400);
+function whenIdle(task,timeout=400){
+ if(window.requestIdleCallback)requestIdleCallback(task,{timeout});
+ else setTimeout(task,timeout);
 }
 if(window.PerformanceObserver?.supportedEntryTypes?.includes('paint')){
  const paintObserver=new PerformanceObserver(list=>{

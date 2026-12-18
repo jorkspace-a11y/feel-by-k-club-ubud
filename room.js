@@ -136,9 +136,18 @@ function geometry(key,preview=false){
  for(let i=0;i<P.length;i+=10)for(let j=0;j<3;j++)P[i+j]=(P[i+j]-(lo[j]+hi[j])/2)/size;
  return {vertices:new Float32Array(P),faces:new Uint32Array(T),size:span.map(v=>v/size)}
 }
-function createRoom(canvas){
- const gl=canvas.getContext("webgl2",{antialias:true,alpha:true,preserveDrawingBuffer:true});
- const cpu=gl?null:software(canvas);let theme=0;let uniform,vbo,ibo;if(gl){
+// A cold tap can use the same interactive geometry without waiting for WebGL.
+let firstMesh;
+function primeMesh(key){
+ if(firstMesh?.key!==key)firstMesh={key,mesh:geometry(key,true)};
+}
+function createRoom(canvas,instant=false){
+ let theme=0,gl,cpu,uniform,vbo,ibo;
+ let starter,paintStarter,ready=false;
+ function initGraphics(){
+ gl=canvas.getContext("webgl2",{antialias:true,alpha:true,preserveDrawingBuffer:true});
+ cpu=gl?null:software(canvas);
+ if(gl){
  const pg=gl.createProgram()
  function shader(type,src){
   const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
@@ -190,13 +199,31 @@ function createRoom(canvas){
   const i=gl.getAttribLocation(pg,s);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,l,gl.FLOAT,false,40,4*k)
  }
  }
+ ready=true;
+ }
+ if(instant){
+  // Keep pointer capture on the original canvas through the entire handoff.
+  starter=document.createElement('canvas');
+  starter.setAttribute('aria-hidden','true');
+  starter.style.pointerEvents='none';
+  paintStarter=software(starter,true);
+  canvas.after(starter);
+ }else initGraphics();
  let angle=-.51,init=angle,pitch=.24,scale=1,count=0,model,frame=0
  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
- // Keep recent models for repeat visits. Only software rendering needs a drag preview.
+ // Keep recent models for repeat visits.
  const cache=new Map();
  let current,preview;
  function draw(){
-  frame=0;if(!model||!canvas.clientWidth)return;
+  frame=0;if(!current||!canvas.clientWidth)return;
+  if(!ready){
+   const w=canvas.clientWidth,h=canvas.clientHeight;
+   if(starter.width!==w||starter.height!==h){starter.width=w;starter.height=h}
+   paintStarter(preview,angle,pitch,scale,theme);
+   scheduleUpgrade();
+   return;
+  }
+  if(starter){starter.remove();starter=paintStarter=null}
   const moving=cpu && pts.size>0;
   const dpr=Math.min(devicePixelRatio||1,moving ? .85:cpu?1.35:2),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
@@ -213,22 +240,52 @@ function createRoom(canvas){
  function reset(){angle=init;pitch=.24;scale=1;redraw()}
  function zoom(s){scale=clamp(scale*s,.62,2.25);redraw()}
  function rotate(dx,dy){angle+=dx;pitch=clamp(pitch+dy,.035,1.22);redraw()}
- function set(key,i){
-  if(current===key){reset();return}
+ // Allow the first frame to be presented before requesting a GPU context.
+ let scheduled=false;
+ function presentStarter(){
+  if(ready || !frame)return;
+  cancelAnimationFrame(frame);
+  draw();
+ }
+ function scheduleUpgrade(){
+  if(scheduled || ready || pts.size)return;
+  scheduled=true;
+  // Two animation frames give the starter a paint even on an early tap.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>whenIdle(()=>{
+   if(pts.size){scheduled=false;return}
+   try{
+    initGraphics();
+    loadModel();
+    redraw();
+   }catch(err){
+    ready=false;
+    console.warn(err);
+   }
+  },150)));
+ }
+ function loadModel(){
+  const key=current;
   let entry=cache.get(key);
-  if(!entry)entry={full:geometry(key),preview:cpu?geometry(key,true):null};
+  if(!entry)entry={full:geometry(key),preview:cpu?(preview||geometry(key,true)):null};
   cache.delete(key);
   cache.set(key,entry);
   if(cache.size>4)cache.delete(cache.keys().next().value);
   model=entry.full;preview=entry.preview;
   count=model.faces.length;
-  theme=i;if(gl){const v=new Float32Array(model.vertices.length+40);
+  if(gl){const v=new Float32Array(model.vertices.length+40);
   for(let j=0;j<4;j++)v.set([j%2?1:-1,0,j<2?-1:1],10*j)
   v.set(model.vertices,40);
   gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,model.faces.map(t=>t+4),gl.STATIC_DRAW)
-  gl.uniform3fv(uniform('tint'),[[1,.61,.52],[1,.75,.43],[.7,1,.7],[.4,.76,1]][i]);
+  gl.uniform3fv(uniform('tint'),[[1,.61,.52],[1,.75,.43],[.7,1,.7],[.4,.76,1]][theme]);
   }
-  current=key;
+ }
+ function set(key,i){
+  if(current===key){reset();return}
+  current=key;theme=i;
+  preview=firstMesh?.key===key?firstMesh.mesh:null;
+  firstMesh=null;
+  if(ready)loadModel();
+  else preview??=geometry(key,true);
   init=key==='hbot'?-.38:['red-couch-360','activ-couch-v2','pemf-bed','halo-renew','starpool-zerobody'].includes(key)?-.55:.5;
   reset()
  }
@@ -236,18 +293,21 @@ function createRoom(canvas){
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)};
  canvas.onpointermove=e=>{let prev=pts.get(e.pointerId);if(!prev)return;let dist=pts.size===2&&gap();pts.set(e.pointerId,e);if(dist)zoom(gap()/dist);else rotate((e.x-prev.x)*.011,(e.y-prev.y)*.007)};
  canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
-  if(pts.delete(e.pointerId) && cpu && !pts.size)redraw();
+  if(pts.delete(e.pointerId) && (cpu || !ready) && !pts.size)redraw();
  };
  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-.001*e.deltaY))},{passive:false});
  canvas.ondblclick=reset;
  canvas.onkeydown=e=>{const keys={ArrowLeft:()=>rotate(-.17,0),ArrowRight:()=>rotate(.17,0),ArrowDown:()=>rotate(0,.1),ArrowUp:()=>rotate(0,-.1),'+':()=>zoom(1.12),'-':()=>zoom(.88),Home:reset};if(keys[e.key]){e.preventDefault();keys[e.key]()}};
- new ResizeObserver(redraw).observe(canvas);
- return {set,reset,zoom}
+ new ResizeObserver(()=>{
+  if(!ready && starter.width===canvas.clientWidth && starter.height===canvas.clientHeight)return;
+  redraw();
+ }).observe(canvas);
+ return {set,reset,zoom,presentStarter}
 }
 
 // Triangle rasterizer for devices without WebGL2.
-function software(canvas){
- const ctx=canvas.getContext('2d');
+function software(canvas,starter=false){
+ const ctx=canvas.getContext('2d',{willReadFrequently:starter});
  if(!ctx)throw Error('No graphics context');
  let pixels,depth,transformed,lighting;
  return function drawCPU(model,angle,pitch,scale,theme){
