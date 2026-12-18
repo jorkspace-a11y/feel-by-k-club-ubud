@@ -168,3 +168,37 @@ $('.places').addEventListener('touchend',e=>{
  if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.6)changePlace(dx<0?1:-1);
  startTouch=null;
 },{passive:true});
+
+// Follow the same category and machine gallery used by the hero.
+$('#foot-year').textContent=new Date().getFullYear();
+for(const link of $$('[data-experience]')){
+ link.onclick=()=>{
+  select(Number(link.dataset.experience));
+  const section=$('#machines');
+  section.tabIndex=-1;
+  section.focus({preventScroll:true});
+  section.scrollIntoView({block:'start'});
+ };
+}
+
+const meadow=$('.meadow'),valley=$('.valley');
+if('IntersectionObserver' in window){
+ const arrival=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+   if(entry.target===valley){
+    meadow.classList.toggle('in-view',entry.isIntersecting);
+    if(entry.isIntersecting)meadow.classList.add('arrived');
+   }else if(entry.isIntersecting){
+    meadow.classList.add('bloom');
+    arrival.unobserve(entry.target);
+   }
+  }
+ });
+ arrival.observe(valley);
+ arrival.observe($('.meadow-ground'));
+}
+const meadowMotion=matchMedia('(prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine)');
+valley.addEventListener('pointermove',event=>{
+ if(meadowMotion.matches)valley.style.setProperty('--swing',(0.5-event.clientX/innerWidth)*6+'px');
+});
+valley.addEventListener('pointerleave',()=>valley.style.removeProperty('--swing'));
